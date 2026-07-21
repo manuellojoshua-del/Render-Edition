@@ -234,7 +234,7 @@ EPISODE_BUTTONS_PER_ROW = max(
 )
 
 
-CLUSTER_VERSION = "11-render.1"
+CLUSTER_VERSION = "16.2.5"
 
 
 def _deep_merge_cluster(remote: Any, local: Any) -> Any:
@@ -1118,7 +1118,7 @@ def _read_global_series_database(local: dict[str, Any] | None = None) -> dict[st
     return merged
 
 def load_series_store() -> dict[str, Any]:
-    """Supabase canonical row is authoritative; /data is only an offline cache."""
+    """Supabase canonical row is authoritative; persistent disk is an offline cache."""
     with series_store_lock:
         local = _read_local_series_store()
         if not (GLOBAL_SYNC_ENABLED and cluster_store.enabled):
@@ -1197,13 +1197,13 @@ def replace_series_store_exact(data: dict[str, Any], reason: str = "replace") ->
 
 
 def storage_status() -> dict[str, Any]:
-    persistent = str(SERIES_STORE_PATH).startswith(("/var/data/", "/data/"))
+    persistent = str(SERIES_STORE_PATH).startswith(("/data/", "/var/data/"))
     return {
         "persistent": persistent,
         "series_path": str(SERIES_STORE_PATH),
         "topic_path": str(TOPIC_STORE_PATH),
         "backup_dir": str(BACKUP_DIR),
-        "warning": "" if persistent else "Penyimpanan masih memakai lokasi sementara. Pasang Render Persistent Disk pada /var/data.",
+        "warning": "" if persistent else "Penyimpanan masih memakai lokasi sementara. Pasang Persistent Disk Render pada /var/data atau Railway Volume pada /data.",
     }
 
 def telegram_message_url(

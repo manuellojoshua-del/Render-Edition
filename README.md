@@ -1,66 +1,33 @@
-# CineDrive v11 Render Edition
+# CineDrive v16.2.5 Worker Cleanup Fix
 
-Versi CineDrive yang telah disiapkan untuk deployment menggunakan **Render Web Service** dengan Docker, health check, port otomatis, dan penyimpanan persisten di `/var/data`.
+Versi ini mempertahankan Queue Recovery v16.2.4 dan memperbaiki pembersihan heartbeat Railway yang sudah offline.
 
-## File utama
+## Perbaikan
 
-- `app.py` — aplikasi CineDrive.
-- `Dockerfile` — image Docker untuk Render.
-- `render.yaml` — Blueprint Render.
-- `.env.example` — daftar environment variable.
-- `requirements.txt` — dependensi Python.
-- `supabase_setup.sql` — tabel Supabase untuk sinkronisasi/cluster.
+- Variabel `V1622_*` sekarang benar-benar dibaca oleh aplikasi.
+- Worker offline disembunyikan dari halaman Status secara default.
+- Tombol **Tampilkan Offline** tersedia pada halaman Status.
+- Worker offline lebih dari batas waktu dihapus dari Supabase jika tidak mempunyai job aktif.
+- Worker yang masih mempunyai job aktif tidak dihapus; failover diberi kesempatan memindahkan job terlebih dahulu.
+- Cleanup berjalan di maintenance worker dan juga diverifikasi ketika dashboard status dibuka.
 
-## Deploy dengan Blueprint
-
-1. Upload seluruh isi folder ini ke repository GitHub.
-2. Di Render pilih **New + → Blueprint**.
-3. Hubungkan repository tersebut.
-4. Render membaca `render.yaml` dan membuat Web Service serta Persistent Disk.
-5. Isi secret yang diminta: `BOT_TOKEN`, `CHANNEL_ID`, `TMDB_API_KEY`, dan `TELEGRAM_API_BASE`.
-6. Untuk mode cluster, isi `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY`, lalu jalankan `supabase_setup.sql` di Supabase SQL Editor.
-7. Klik **Apply** dan tunggu status deployment menjadi **Live**.
-
-## Environment variable wajib
+## Variabel Railway
 
 ```env
-BOT_TOKEN=token_bot_telegram
-CHANNEL_ID=-100xxxxxxxxxx
-SECRET_KEY=kunci-panel-yang-panjang
-TMDB_API_KEY=tmdb_api_key
-TELEGRAM_API_BASE=https://alamat-local-bot-api-anda
+V1622_WORKER_CLEANUP_ENABLED=1
+V1622_WORKER_DELETE_AFTER_SECONDS=1800
+V1622_SHOW_OFFLINE_WORKERS_DEFAULT=0
+V1622_WORKER_CLEANUP_INTERVAL_SECONDS=120
 ```
 
-Untuk penyimpanan persisten:
+`1800` detik berarti 30 menit. Setelah mengubah variabel, lakukan Redeploy semua service yang memakai source ini.
 
-```env
-DATA_DIR=/var/data
-TOPIC_STORE_PATH=/var/data/telegram-topics.json
-SERIES_STORE_PATH=/var/data/telegram-series.json
-SCAN_STORE_PATH=/var/data/telegram-scan-results.json
-BACKUP_DIR=/var/data/backups
-```
+## Pemeriksaan
 
-## Catatan Render
+Buka `/v16.2.5-status`. Nilai `cleanup_enabled` harus `true` dan `delete_after_seconds` harus `1800`.
 
-- Blueprint memakai plan `starter` karena Persistent Disk tidak tersedia pada layanan gratis.
-- Mount path disk harus `/var/data`.
-- Jangan menyimpan token asli di `.env.example` atau repository publik.
-- Endpoint health check: `/health`.
-- Gunicorn menggunakan satu worker agar antrean lokal dan proses background tidak berjalan ganda.
-- Encoding video membutuhkan RAM, CPU, disk, dan waktu proses yang cukup. Paket kecil dapat berhenti jika kehabisan memori.
+Log cleanup menggunakan awalan:
 
-## Deploy tanpa Blueprint
-
-Buat **Web Service**, pilih runtime Docker, lalu atur:
-
-- Health Check Path: `/health`
-- Disk Mount Path: `/var/data`
-- Disk Size: minimal 10 GB
-- Environment variables: salin dari `.env.example`
-
-Docker menjalankan aplikasi dengan:
-
-```bash
-gunicorn --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 7200 app:app
+```text
+[WORKER-CLEANUP]
 ```
