@@ -1,0 +1,42 @@
+services:
+  - type: web
+    name: cinedrive-v11-render
+    runtime: docker
+    plan: starter
+    healthCheckPath: /health
+    autoDeploy: true
+    disk:
+      name: cinedrive-data
+      mountPath: /var/data
+      sizeGB: 10
+    envVars:
+      - key: DATA_DIR
+        value: /var/data
+      - key: TOPIC_STORE_PATH
+        value: /var/data/telegram-topics.json
+      - key: SERIES_STORE_PATH
+        value: /var/data/telegram-series.json
+      - key: SCAN_STORE_PATH
+        value: /var/data/telegram-scan-results.json
+      - key: BACKUP_DIR
+        value: /var/data/backups
+      - key: PORT
+        value: 10000
+      - key: BOT_TOKEN
+        sync: false
+      - key: CHANNEL_ID
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: TMDB_API_KEY
+        sync: false
+      - key: TELEGRAM_API_BASE
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: CLUSTER_NAMESPACE
+        value: cinemaxx1-production
+      - key: CLUSTER_WORKER_ID
+        value: render-1
